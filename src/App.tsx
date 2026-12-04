@@ -21,7 +21,7 @@ import { buildCountryProvincesMapPack } from './maps/worldGeoEngine';
 import { PackRegistry } from './packs/packRegistry';
 import { SoundSynth } from './renderer/soundSynth';
 import { StudioRenderer } from './renderer/studioRenderer';
-import { studioDb } from './storage/studioDb';
+import { studioStorage } from './storage/db';
 import { MapEditTool } from './components/PackBuilderPanel';
 import { SpecModal } from './components/SpecModal';
 import { StudioSidebar } from './components/StudioSidebar';
@@ -297,8 +297,8 @@ export default function App() {
       }
 
       syncHudFromEngine(engine);
-      await studioDb.setSetting('lastMapId', map.id);
-      await studioDb.setSetting('lastScenarioId', '');
+      await studioStorage.setSetting('lastMapId', map.id);
+      await studioStorage.setSetting('lastScenarioId', '');
     },
     [attachEngineListeners, cancelActiveActionRecording, syncHudFromEngine]
   );
@@ -333,9 +333,9 @@ export default function App() {
         }
 
         syncHudFromEngine(engine);
-        await studioDb.setSetting('lastMapId', map.id);
+        await studioStorage.setSetting('lastMapId', map.id);
         if (savedScenarioId !== undefined) {
-          await studioDb.setSetting('lastScenarioId', savedScenarioId);
+          await studioStorage.setSetting('lastScenarioId', savedScenarioId);
         }
         if (noticeText) {
           setStatusNotice(noticeText);
@@ -615,14 +615,14 @@ export default function App() {
       await renderer.init(host);
       if (cancelled) return;
 
-      const savedScale = await studioDb.getSetting<number>('unitScale');
+      const savedScale = await studioStorage.getSetting<number>('unitScale');
       if (savedScale && Number.isFinite(savedScale)) {
         renderer.userUnitScale = savedScale;
         setUnitScale(savedScale);
       }
 
-      const lastScenId = await studioDb.getSetting<string>('lastScenarioId');
-      const lastMapId = await studioDb.getSetting<string>('lastMapId');
+      const lastScenId = await studioStorage.getSetting<string>('lastScenarioId');
+      const lastMapId = await studioStorage.getSetting<string>('lastMapId');
       setPackVersion((v) => v + 1);
 
       const initialScen =
@@ -735,7 +735,7 @@ export default function App() {
     if (rendererRef.current) {
       rendererRef.current.userUnitScale = nextScale;
     }
-    await studioDb.setSetting('unitScale', nextScale);
+    await studioStorage.setSetting('unitScale', nextScale);
   };
 
   const handleChangeSelectedEntityScale = (nextScale: number) => {
@@ -822,7 +822,7 @@ export default function App() {
       setSelectedScenarioId(rec.id);
       setPackVersion((v) => v + 1);
       setPendingSaveMode(null);
-      await studioDb.setSetting('lastScenarioId', rec.id);
+      await studioStorage.setSetting('lastScenarioId', rec.id);
       setStatusNotice(`تم حفظ "${title}" في قاعدة البيانات!`);
     }
   };
@@ -843,9 +843,9 @@ export default function App() {
     setPackVersion((v) => v + 1);
     const nextId = reg.scenarios[0]?.id ?? '';
     setSelectedScenarioId(nextId);
-    const storedLastId = await studioDb.getSetting<string>('lastScenarioId');
+    const storedLastId = await studioStorage.getSetting<string>('lastScenarioId');
     if (storedLastId === deletedId) {
-      await studioDb.setSetting('lastScenarioId', nextId);
+      await studioStorage.setSetting('lastScenarioId', nextId);
     }
     setStatusNotice('تم حذف السيناريو من السجل');
   };

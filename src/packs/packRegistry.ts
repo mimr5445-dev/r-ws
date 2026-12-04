@@ -1,6 +1,6 @@
 import { ActorPack, ActorTemplate, MapPack, PackBundle, SavedScenarioRecord } from '../core/types';
 import { buildWorldMapPack } from '../maps/worldGeoEngine';
-import { studioDb } from '../storage/studioDb';
+import { studioStorage } from '../storage/db';
 import { DEMO_ACTORS, DEMO_MAPS, TEMPLATES } from './demoPacks';
 import { validatePackBundle } from './packSchema';
 
@@ -43,23 +43,23 @@ export class PackRegistry {
       return;
     }
 
-    const savedMaps = await studioDb.loadAllMaps();
+    const savedMaps = await studioStorage.loadAllMaps();
     for (const m of savedMaps) {
       // تحديث خريطة العالم من النسخة الحية مع الاحتفاظ بالخرائط المخصصة والدول المحفوظة
       if (m.id !== 'world_live' && !RETIRED_MAP_IDS.has(m.id)) this.maps[m.id] = m;
     }
 
-    const savedActors = await studioDb.loadAllActors();
+    const savedActors = await studioStorage.loadAllActors();
     for (const a of savedActors) this.applyActor(a);
 
     for (const id of RETIRED_SCENARIO_IDS) {
-      await studioDb.deleteScenario(id);
+      await studioStorage.deleteScenario(id);
     }
-    const savedScenarios = (await studioDb.loadAllScenarios()).filter((s) => !RETIRED_SCENARIO_IDS.has(s.id));
+    const savedScenarios = (await studioStorage.loadAllScenarios()).filter((s) => !RETIRED_SCENARIO_IDS.has(s.id));
     const existingIds = new Set(savedScenarios.map((s) => s.id));
     for (const p of presetScenarios) {
       if (!existingIds.has(p.id)) {
-        await studioDb.saveScenario(p);
+        await studioStorage.saveScenario(p);
         savedScenarios.push(p);
       }
     }
@@ -74,7 +74,7 @@ export class PackRegistry {
   async saveCustomMap(map: MapPack): Promise<void> {
     this.maps[map.id] = map;
     if (this.useStorage) {
-      await studioDb.saveMap(map);
+      await studioStorage.saveMap(map);
     }
   }
 
@@ -85,21 +85,21 @@ export class PackRegistry {
     const resolved: ActorPack = { ...(tpl ?? ACTOR_TEMPLATES._person), ...actor };
     this.actors[resolved.id] = resolved;
     if (this.useStorage) {
-      await studioDb.saveActor(resolved);
+      await studioStorage.saveActor(resolved);
     }
     return resolved;
   }
 
   async saveScenarioRecord(rec: SavedScenarioRecord): Promise<void> {
     if (this.useStorage) {
-      await studioDb.saveScenario(rec);
+      await studioStorage.saveScenario(rec);
     }
     this.scenarios = [rec, ...this.scenarios.filter((s) => s.id !== rec.id)].sort((a, b) => b.updatedAt - a.updatedAt);
   }
 
   async deleteScenarioRecord(id: string): Promise<void> {
     if (this.useStorage) {
-      await studioDb.deleteScenario(id);
+      await studioStorage.deleteScenario(id);
     }
     this.scenarios = this.scenarios.filter((s) => s.id !== id);
   }
